@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AssetAudit Lite — Free Unity Build Size Treemap (Editor.log viewer)</title>
+<meta name="description" content="Free offline Unity build size treemap. Drop your Editor.log to see where your build size goes — processed locally in your browser.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1524'/%3E%3Crect x='4' y='4' width='14' height='15' rx='2' fill='%234f8ef7'/%3E%3Crect x='20' y='4' width='8' height='8' rx='2' fill='%23f59e42'/%3E%3Crect x='20' y='14' width='8' height='5' rx='1.5' fill='%233ecf8e'/%3E%3Crect x='4' y='21' width='8' height='7' rx='1.5' fill='%23b57bf0'/%3E%3Crect x='14' y='21' width='14' height='7' rx='1.5' fill='%23f06292'/%3E%3C/svg%3E">
+<style>:root{--bg:#0b0f17;--panel:#121826;--panel2:#182033;--line:#243049;--text:#e6ebf5;--muted:#93a0b8;--accent:#4f8ef7;--accent2:#3ecf8e;--crit:#ff5d6c;--warn:#f5b942;--info:#5fb3ff;--pro:#b57bf0}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+button,input,select{font:inherit;color:inherit}
+a{color:#7fb0ff}
+.top{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0f1524,#111a2e);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.2px}
+.logo svg{width:30px;height:30px}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#1d2a45;color:#9fc0ff;border:1px solid #2d4370}
+.badge.lite{background:#2a2140;color:#d3b8ff;border-color:#4a3a75}
+.spacer{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:#3b5484;background:#1d2942}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{background:#3d7be6}
+.btn.cta{background:linear-gradient(90deg,#7c4dff,#b57bf0);border:none;color:#fff;font-weight:700;text-decoration:none;display:inline-block}
+.btn.small{padding:4px 9px;font-size:12px}
+.wrap{padding:16px 20px 40px;max-width:1800px;margin:0 auto}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.samples{display:flex;gap:8px;flex-wrap:wrap}
+.sample{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left;min-width:200px}
+.sample:hover{border-color:#3b5484}
+.sample.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:#14203a}
+.sample b{display:block;font-size:13px}.sample span{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.drop{border:1.5px dashed #34507f;border-radius:10px;padding:8px 14px;color:#a9c2ee;background:#0f1830;cursor:pointer;display:flex;align-items:center;gap:8px}
+.drop.over{background:#16264a;border-color:#7fb0ff}
+.drop small{color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .l{color:var(--muted);font-size:12px}.kpi .v{font-size:22px;font-weight:700;margin-top:3px}.kpi .s{color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:9px 14px;cursor:pointer;color:var(--muted);font-weight:600}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
+.tab .lock{font-size:11px;margin-left:6px;color:var(--pro)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h3{margin:0 0 10px;font-size:15px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:14px}
+@media (max-width:1100px){.grid2{grid-template-columns:1fr}}
+.crumbs{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
+.crumb{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer}
+.crumb:hover{border-color:#3b5484}
+.crumb.cur{color:#fff;border-color:#3b5484}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12.5px;user-select:none}
+.chip.off{opacity:.4}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tmwrap{position:relative;width:100%;height:560px;background:#0c1220;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+#treemap{width:100%;height:100%;display:block;cursor:pointer}
+.tip{position:fixed;pointer-events:none;background:#0a0e18ee;border:1px solid #34507f;border-radius:8px;padding:8px 10px;font-size:12.5px;max-width:460px;z-index:50;display:none;box-shadow:0 8px 24px #0008}
+.tip b{word-break:break-all}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid #1c2740;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap;position:sticky;top:0;background:var(--panel)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.path{word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.bar{height:8px;background:#1a2338;border-radius:4px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%}
+.catrow{margin-bottom:9px}.catrow .t{display:flex;justify-content:space-between;font-size:12.5px}
+.search{background:#0c1220;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:220px}
+.sev{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+.sev.Critical{background:#4a1a22;color:#ff8a95}.sev.Warning{background:#453414;color:#ffd27a}.sev.Info{background:#14304a;color:#8cc8ff}
+.finding{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#0f1626}
+.finding .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.finding .p{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+.finding .m{margin-top:4px}.finding .a{color:#a9c2ee;margin-top:2px;font-size:13px}
+.muted{color:var(--muted)}
+.status{font-size:12.5px;color:var(--muted)}
+.status.err{color:#ff8a95}
+.locked{border:1px dashed #4a3a75;border-radius:12px;padding:22px;background:linear-gradient(135deg,#15122a,#111a2e);text-align:center}
+.locked h3{margin:0 0 6px;font-size:18px}
+.locked ul{display:inline-block;text-align:left;color:#cfd6e6;margin:8px 0 14px}
+.delta-pos{color:#ff8a95}.delta-neg{color:#5fe0a5}
+.budget{margin-top:10px}
+.budgetbar{height:14px;background:#1a2338;border-radius:7px;position:relative;overflow:hidden}.budgetbar i{display:block;height:100%}
+.budgetbar .lim{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.filebox{border:1px dashed #34507f;border-radius:8px;padding:8px 10px;background:#0f1830;flex:1;min-width:240px}
+.filebox.over{border-color:#7fb0ff}
+input[type=number]{background:#0c1220;border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:120px}
+.foot{margin-top:24px;color:var(--muted);font-size:12px;text-align:center}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2942;border:1px solid #3b5484;padding:8px 14px;border-radius:8px;display:none;z-index:60}
+.prolist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+.proitem{border:1px solid #3a2f5e;border-radius:10px;padding:10px 12px;background:#151230;font-size:13px}
+.proitem b{color:#d3b8ff}
+</style>
+</head>
+<body data-mode="lite">
+<header class="top">
+  <div class="logo"><svg viewBox='0 0 32 32' aria-hidden='true'><rect width='32' height='32' rx='7' fill='%23182433'/><rect x='4' y='4' width='14' height='15' rx='2' fill='%234f8ef7'/><rect x='20' y='4' width='8' height='8' rx='2' fill='%23f59e42'/><rect x='20' y='14' width='8' height='5' rx='1.5' fill='%233ecf8e'/><rect x='4' y='21' width='8' height='7' rx='1.5' fill='%23b57bf0'/><rect x='14' y='21' width='14' height='7' rx='1.5' fill='%23f06292'/></svg><span>AssetAudit</span><span class="badge lite">Lite · Free Demo</span></div>
+  <div class="spacer"></div>
+  <span class="status" id="status">Ready.</span>
+  <a class="btn cta" id="ctaTop" href="https://wuyoung.gumroad.com/l/assetaudit-pro" target="_blank" rel="noopener">Get AssetAudit Pro — $7.99</a>
+</header>
+<main class="wrap">
+  <div class="toolbar">
+    <div class="samples" id="samples">
+<button class="sample" data-sample="0"><b>Mobile 2D RPG</b><span>Android AAB — 184.6 MB</span></button>
+<button class="sample" data-sample="1"><b>WebGL Arcade Shooter</b><span>WebGL — 62.4 MB</span></button>
+<button class="sample" data-sample="2"><b>3D URP Indie Adventure</b><span>Windows x64 — 1.24 GB</span></button>
+</div>
+    <div class="spacer"></div>
+    <label class="drop" id="dropZone" title="Parsed locally in your browser — nothing is uploaded"><span>⬇ Drop Unity <b>Editor.log</b> or <b>assetaudit_report.json</b></span><small>100% local · or click to browse · or paste text</small></label><input type="file" id="fileInput" accept=".log,.json,.txt,application/json,text/plain" class="hidden">
+    <select id="reportPicker" class="search hidden" aria-label="Build in log"></select>
+  </div>
+  <section class="kpis">
+    <div class="kpi"><div class="l">Total build size</div><div class="v" id="kpiTotal">—</div><div class="s" id="kpiName">—</div></div>
+    <div class="kpi"><div class="l">Assets listed</div><div class="v" id="kpiAssets">—</div><div class="s" id="kpiSource">—</div></div>
+    <div class="kpi"><div class="l">Listed asset bytes</div><div class="v" id="kpiListed">—</div><div class="s">uncompressed, from build report</div></div>
+    <div class="kpi"><div class="l">Audit findings (preview)</div><div class="v" id="kpiFindings">—</div><div class="s" id="kpiSev">—</div></div>
+    <div class="kpi"><div class="l">Estimated savings</div><div class="v" id="kpiSavings" style="color:var(--accent2)">—</div><div class="s">details in Pro</div></div>
+  </section>
+  <nav class="tabs">
+    <button class="tab" data-tab="treemap">Treemap</button>
+    <button class="tab" data-tab="top">Top 10 &amp; Categories</button>
+    <button class="tab" data-tab="audit">Optimization Audit<span class="lock">🔒 PRO</span></button>
+    <button class="tab" data-tab="diff">Build Diff &amp; CI<span class="lock">🔒 PRO</span></button>
+    <button class="tab" data-tab="pro">Pro Features</button>
+  </nav>
+
+  <section class="tabpane" data-pane="treemap">
+    <div class="grid2">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><div class="crumbs" id="crumbs"></div><button class="btn small" id="btnUp">↑ Up one folder</button></div>
+        <div class="chips" id="chips"></div>
+        <div class="tmwrap"><canvas id="treemap" aria-label="Squarified treemap of build size"></canvas></div>
+        <div class="legend"><span>Hover for exact path, size and % of build · click a folder to drill down · right-click to go up</span></div>
+      </div>
+      <div class="panel"><h3>Category breakdown</h3><div id="catBars"></div>
+        <div class="locked" style="margin-top:14px;padding:14px"><b>Want the fix list?</b><div class="muted" style="margin:4px 0 10px">Pro finds uncompressed textures, mipmapped sprites, PCM audio, duplicates and unused assets.</div><a class="btn cta" href="https://wuyoung.gumroad.com/l/assetaudit-pro" target="_blank" rel="noopener">Unlock Pro — $7.99</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tabpane hidden" data-pane="top">
+    <div class="grid2">
+      <div class="panel"><h3>Top 10 largest assets</h3>
+        <div class="scroll"><table id="assetTable"><thead><tr><th>#</th><th>Path</th><th>Category</th><th class="num">Size</th><th class="num">% of build</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="panel"><h3>Category breakdown</h3><div id="catBarsTop"></div>
+        <p class="muted" style="margin-top:12px">New here? <button class="btn small" id="btnSampleLog">Download a sample Editor.log</button> and drop it above.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tabpane hidden" data-pane="audit">
+    <div class="locked" id="lockAudit"><h3>🔒 Optimization Audit is a Pro feature</h3>
+      <p class="muted">The Pro dashboard and Unity Editor package list every bloat finding with severity, fix advice and estimated MB savings.</p>
+      <ul><li>Uncompressed textures, sprite mipmaps, oversized mobile textures, NPOT</li><li>PCM audio, stereo SFX, Read/Write meshes &amp; textures</li><li>SHA-256 duplicate detection, Resources/ bloat, unused assets</li></ul><br>
+      <a class="btn cta" href="https://wuyoung.gumroad.com/l/assetaudit-pro" target="_blank" rel="noopener">Get AssetAudit Pro — $7.99</a></div>
+  </section>
+
+  <section class="tabpane hidden" data-pane="diff">
+    <div class="locked" id="lockDiff"><h3>🔒 Build Diff Comparator &amp; CI budget are Pro features</h3>
+      <p class="muted">Compare Baseline vs Current builds: total delta, per-category delta, top grown, added and removed assets, plus maxBuildMB / maxGrowthMB pass/fail.</p>
+      <a class="btn cta" href="https://wuyoung.gumroad.com/l/assetaudit-pro" target="_blank" rel="noopener">Get AssetAudit Pro — $7.99</a></div>
+  </section>
+
+  <section class="tabpane hidden" data-pane="pro">
+    <div class="panel"><h3>AssetAudit Lite vs AssetAudit Pro</h3>
+      <div class="prolist">
+        <div class="proitem"><b>Unity Editor package</b><br>IPostprocessBuildWithReport capture of every build, tabbed Build &amp; Asset Auditor window. <span class="lock">PRO</span></div>
+        <div class="proitem"><b>Assets/ deep scanner &amp; safe batch fixers</b><br>Texture/audio/mesh/duplicate/unused scan with dry-run preview and confirmation. <span class="lock">PRO</span></div>
+        <div class="proitem"><b>Build-vs-Build Diff Comparator</b><br>Size regressions, added/removed assets, CI budget thresholds. <span class="lock">PRO</span></div>
+        <div class="proitem"><b>Exports</b><br>Markdown PR size-diff summary, filtered CSV, JSON, treemap PNG. <span class="lock">PRO</span></div>
+        <div class="proitem"><b>Included in Lite</b><br>Drop your own Editor.log / JSON, 3 sample projects, zoomable treemap, Top 10 and categories. ✅</div>
+      </div>
+      <p style="margin-top:14px"><a class="btn cta" id="ctaBottom" href="https://wuyoung.gumroad.com/l/assetaudit-pro" target="_blank" rel="noopener">Get AssetAudit Pro on Gumroad — $7.99</a></p>
+    </div>
+  </section>
+
+  <footer class="foot">AssetAudit Lite · Runs 100% in your browser — your Editor.log is never uploaded · <a href="https://junwen0521.itch.io/" target="_blank" rel="noopener">Publisher page</a></footer>
+</main>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+<script>window.AA_MODE='lite';</script>
+<script>/* AssetAudit Pro 1.0 — shared core (parser, audit rules, treemap, diff). Pure JS, no dependencies. */
+(function (global) {
+  'use strict';
+
+  const CATEGORIES = ['Textures', 'Audio', 'Meshes', 'Animations', 'Shaders', 'Scripts/DLLs', 'Other'];
+  const COLORS = {
+    'Textures': '#4f8ef7', 'Audio': '#f59e42', 'Meshes': '#3ecf8e', 'Animations': '#b57bf0',
+    'Shaders': '#f06292', 'Scripts/DLLs': '#e6c84a', 'Other': '#8a93a6'
+  };
+  const KB = 1024, MB = 1024 * 1024, GB = 1024 * 1024 * 1024;
+
+  function extOf(p) {
+    const s = String(p || '');
+    const slash = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+    const dot = s.lastIndexOf('.');
+    if (dot < 0 || dot < slash || dot === s.length - 1) return '';
+    return s.slice(dot).toLowerCase();
+  }
+  const TEX = new Set(['.png', '.jpg', '.jpeg', '.tga', '.psd', '.tif', '.tiff', '.bmp', '.gif', '.exr', '.hdr', '.dds', '.ktx', '.ktx2', '.webp', '.rendertexture', '.cubemap', '.spriteatlas', '.spriteatlasv2']);
+  const AUD = new Set(['.wav', '.mp3', '.ogg', '.aif', '.aiff', '.flac', '.xm', '.mod', '.it', '.s3m']);
+  const MSH = new Set(['.fbx', '.obj', '.dae', '.blend', '.3ds', '.dxf', '.mesh', '.max', '.ma', '.mb']);
+  const ANI = new Set(['.anim', '.controller', '.overridecontroller', '.mask']);
+  const SHD = new Set(['.shader', '.shadergraph', '.shadersubgraph', '.compute', '.cginc', '.hlsl', '.shadervariants']);
+  const SCR = new Set(['.cs', '.dll', '.so', '.aar', '.jar', '.asmdef', '.pdb', '.mdb']);
+  function fromType(t) {
+    if (!t) return null;
+    if (/^(Texture2D|Texture3D|Cubemap|CubemapArray|Texture2DArray|Sprite|SpriteAtlas|RenderTexture|CustomRenderTexture)$/.test(t)) return 'Textures';
+    if (t === 'AudioClip') return 'Audio';
+    if (t === 'Mesh') return 'Meshes';
+    if (/^(AnimationClip|AnimatorController|AnimatorOverrideController|Avatar|AvatarMask)$/.test(t)) return 'Animations';
+    if (/^(Shader|ComputeShader|ShaderVariantCollection)$/.test(t)) return 'Shaders';
+    if (/^(MonoScript|MonoBehaviour)$/.test(t)) return 'Scripts/DLLs';
+    return null;
+  }
+  function categoryOfPath(p) {
+    p = String(p || '').trim();
+    if (/^built-in /i.test(p)) {
+      let label = p.slice(9); const c = label.indexOf(':');
+      return fromType((c >= 0 ? label.slice(0, c) : label).trim()) || 'Other';
+    }
+    if (/^resources\/unity_builtin_extra/i.test(p) || /unity default resources/i.test(p)) return 'Shaders';
+    const e = extOf(p);
+    if (!e) return 'Other';
+    if (TEX.has(e)) return 'Textures';
+    if (AUD.has(e)) return 'Audio';
+    if (MSH.has(e)) return 'Meshes';
+    if (ANI.has(e)) return 'Animations';
+    if (SHD.has(e)) return 'Shaders';
+    if (SCR.has(e)) return 'Scripts/DLLs';
+    return 'Other';
+  }
+  function categoryOfLog(n) {
+    switch (String(n || '').trim().toLowerCase()) {
+      case 'textures': return 'Textures';
+      case 'sounds': case 'audio': return 'Audio';
+      case 'meshes': return 'Meshes';
+      case 'animations': return 'Animations';
+      case 'shaders': return 'Shaders';
+      case 'scripts': case 'included dlls': return 'Scripts/DLLs';
+      default: return 'Other';
+    }
+  }
+  function isInResources(p) {
+    p = String(p || '').replace(/\\/g, '/');
+    return (/^resources\//i.test(p) && !/unity_builtin|unity default/i.test(p)) || /\/resources\//i.test(p);
+  }
+
+  function parseSize(text) {
+    const m = /^\s*(\d+(?:[.,]\d+)?)\s*(bytes|byte|b|kb|kib|mb|mib|gb|gib|tb)\s*$/i.exec(String(text || ''));
+    if (!m) return -1;
+    const v = parseFloat(m[1].replace(',', '.'));
+    if (!isFinite(v) || v < 0) return -1;
+    const u = m[2].toLowerCase();
+    const mult = (u === 'b' || u === 'byte' || u === 'bytes') ? 1 : (u === 'kb' || u === 'kib') ? KB : (u === 'mb' || u === 'mib') ? MB : (u === 'gb' || u === 'gib') ? GB : GB * 1024;
+    return Math.round(v * mult);
+  }
+  function fmtBytes(b, digits) {
+    const sign = b < 0 ? '-' : '';
+    b = Math.abs(b || 0);
+    if (b >= GB) return sign + (b / GB).toFixed(digits == null ? 2 : digits) + ' GB';
+    if (b >= MB) return sign + (b / MB).toFixed(digits == null ? 2 : digits) + ' MB';
+    if (b >= KB) return sign + (b / KB).toFixed(1) + ' KB';
+    return sign + Math.round(b) + ' B';
+  }
+  function signed(b) { return (b > 0 ? '+' : '') + fmtBytes(b); }
+
+  function splitLines(text) {
+    if (!text) return [];
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  }
+  const CAT_RE = /^\s*([A-Za-z][A-Za-z /]*?[A-Za-z])\s+(\d+(?:[.,]\d+)?\s*(?:bytes|byte|b|kb|mb|gb|tb))\s+(\d+(?:[.,]\d+)?)\s*%\s*$/i;
+  const COMPLETE_RE = /^\s*Complete build size\s+(\d+(?:[.,]\d+)?\s*(?:bytes|byte|b|kb|mb|gb|tb))\s*$/i;
+  const ASSET_RE = /^\s*(\d+(?:[.,]\d+)?\s*(?:bytes|byte|b|kb|mb|gb|tb))\s+(\d+(?:[.,]\d+)?)\s*%\s+(.*?)\s*$/i;
+  const PLAT_RE = /(Android|WebGL|StandaloneWindows64|StandaloneWindows|StandaloneOSX|StandaloneLinux64|iOS|iPhone|WindowsStoreApps|PS4|PS5|Switch|tvOS)/i;
+  function normPlatform(p) {
+    const m = { android: 'Android', webgl: 'WebGL', standalonewindows64: 'Windows x64', standalonewindows: 'Windows x86', standaloneosx: 'macOS', standalonelinux64: 'Linux x64', ios: 'iOS', iphone: 'iOS' };
+    return m[String(p).toLowerCase()] || p;
+  }
+  function pct(s) { const v = parseFloat(String(s).replace('%', '').trim().replace(',', '.')); return isFinite(v) ? v : 0; }
+
+  function parseEditorLog(text) {
+    const lines = splitLines(text);
+    const reports = [];
+    let lastPlatform = '';
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (t !== 'Build Report' && t !== 'Build Report:') {
+        if (/Build|Bee|player/i.test(lines[i])) { const pm = PLAT_RE.exec(lines[i]); if (pm) lastPlatform = normPlatform(pm[1]); }
+        continue;
+      }
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() === '') j++;
+      if (j >= lines.length || lines[j].toLowerCase().indexOf('usage by category') < 0) continue;
+      const r = { name: '', platform: lastPlatform, source: 'Editor.log', totalSizeBytes: 0, totalUserAssetsBytes: 0, categories: [], assets: [], findings: [], logLine: i + 1 };
+      let inAssets = false, k = j + 1;
+      for (; k < lines.length; k++) {
+        const line = lines[k], lt = line.trim();
+        if (lt === 'Build Report' || lt === 'Build Report:') break;
+        if (!inAssets) {
+          if (/^Used Assets and files/i.test(lt)) { inAssets = true; continue; }
+          let m = COMPLETE_RE.exec(line);
+          if (m) { r.totalSizeBytes = Math.max(0, parseSize(m[1])); continue; }
+          m = CAT_RE.exec(line);
+          if (m) {
+            const name = m[1].trim(), size = Math.max(0, parseSize(m[2]));
+            if (/^total user assets$/i.test(name)) { r.totalUserAssetsBytes = size; continue; }
+            r.categories.push({ name: name, sizeBytes: size, percent: pct(m[3]) });
+          }
+          continue;
+        }
+        if (lt === '' || lt.startsWith('---')) break;
+        const am = ASSET_RE.exec(line);
+        if (!am) break;
+        const path = am[3];
+        r.assets.push({ path: path, sizeBytes: Math.max(0, parseSize(am[1])), percent: pct(am[2]), category: categoryOfPath(path), inResources: isInResources(path) });
+      }
+      if (!r.totalSizeBytes && r.totalUserAssetsBytes) r.totalSizeBytes = r.totalUserAssetsBytes;
+      r.name = 'Build Report #' + (reports.length + 1) + (lastPlatform ? ' (' + lastPlatform + ')' : '');
+      reports.push(r);
+      i = Math.max(i, k - 1);
+    }
+    return reports;
+  }
+
+  function normalizeReport(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('Report root must be a JSON object.');
+    const r = {
+      name: o.name || o.projectName || 'Imported report', platform: o.platform || '', source: o.source || 'JSON',
+      totalSizeBytes: Number(o.totalSizeBytes != null ? o.totalSizeBytes : o.totalBytes) || 0,
+      totalUserAssetsBytes: Number(o.totalUserAssetsBytes) || 0,
+      categories: [], assets: [], findings: []
+    };
+    (Array.isArray(o.categories) ? o.categories : []).forEach(c => {
+      if (!c || typeof c !== 'object') return;
+      r.categories.push({ name: String(c.name || ''), sizeBytes: Number(c.sizeBytes != null ? c.sizeBytes : c.bytes) || 0, percent: Number(c.percent) || 0 });
+    });
+    if (!r.categories.length && o.categories && !Array.isArray(o.categories) && typeof o.categories === 'object') {
+      Object.keys(o.categories).forEach(k => r.categories.push({ name: k, sizeBytes: Number(o.categories[k]) || 0, percent: 0 }));
+    }
+    (Array.isArray(o.assets) ? o.assets : []).forEach(a => {
+      if (!a || typeof a !== 'object') return;
+      const path = String(a.path || a.name || '');
+      const e = { path: path, sizeBytes: Number(a.sizeBytes != null ? a.sizeBytes : a.bytes) || 0, percent: Number(a.percent) || 0, category: a.category || categoryOfPath(path), inResources: a.inResources != null ? !!a.inResources : isInResources(path) };
+      if (a.type) e.type = a.type;
+      if (a.hash) e.hash = a.hash;
+      r.assets.push(e);
+    });
+    let fsrc = Array.isArray(o.findings) ? o.findings : (o.audit && Array.isArray(o.audit.findings) ? o.audit.findings : []);
+    fsrc.forEach(f => {
+      if (!f || typeof f !== 'object') return;
+      r.findings.push({ rule: f.rule || '', severity: normSeverity(f.severity), path: f.path || '', category: f.category || 'Other', message: f.message || '', advice: f.advice || '', estimatedSavingsBytes: Number(f.estimatedSavingsBytes) || 0, fix: f.fix || '' });
+    });
+    if (!r.totalSizeBytes) r.totalSizeBytes = r.assets.reduce((s, a) => s + a.sizeBytes, 0);
+    r.assets.forEach(a => { if (!a.percent && r.totalSizeBytes) a.percent = Math.round(1000 * 100 * a.sizeBytes / r.totalSizeBytes) / 1000; });
+    return r;
+  }
+  function normSeverity(s) {
+    s = String(s || '').toLowerCase();
+    return s === 'critical' ? 'Critical' : s === 'warning' ? 'Warning' : 'Info';
+  }
+  function looksLikeJson(text) { return /^\s*\uFEFF?\s*\{/.test(text || ''); }
+
+  function parseAny(text) {
+    if (looksLikeJson(text)) {
+      const o = JSON.parse(text.replace(/^\uFEFF/, ''));
+      return { kind: 'json', reports: [normalizeReport(o)] };
+    }
+    const reports = parseEditorLog(text);
+    if (!reports.length) throw new Error('No Unity "Build Report" section found. Drop an Editor.log from a player build, or an assetaudit_report.json.');
+    return { kind: 'log', reports: reports };
+  }
+
+  const SEV_RANK = { Critical: 2, Warning: 1, Info: 0 };
+  function sortFindings(list) {
+    return list.slice().sort((a, b) => (SEV_RANK[b.severity] - SEV_RANK[a.severity]) || (b.estimatedSavingsBytes - a.estimatedSavingsBytes) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  }
+  function totalSavings(findings) { return (findings || []).reduce((s, f) => s + (f.estimatedSavingsBytes || 0), 0); }
+
+  function heuristics(report) {
+    const out = [];
+    const res = report.assets.filter(a => a.inResources || isInResources(a.path)).sort((a, b) => b.sizeBytes - a.sizeBytes);
+    const resTotal = res.reduce((s, a) => s + a.sizeBytes, 0);
+    if (resTotal >= 4 * MB) {
+      out.push({ rule: 'RESOURCES_BLOAT', severity: resTotal >= 16 * MB ? 'Critical' : 'Warning', path: 'Resources/', category: 'Other', message: res.length + ' assets in Resources/ folders totalling ' + fmtBytes(resTotal) + ' are always included in the build.', advice: 'Move rarely used assets out of Resources/ and load them via Addressables or direct references.', estimatedSavingsBytes: 0 });
+    }
+    res.filter(a => a.sizeBytes >= MB).forEach(a => out.push({ rule: 'RESOURCES_BLOAT', severity: 'Info', path: a.path, category: a.category, message: 'Large asset in Resources/ (' + fmtBytes(a.sizeBytes) + ') is always shipped, even if never loaded.', advice: 'Confirm it is needed at startup; otherwise move it out of Resources/.', estimatedSavingsBytes: 0 }));
+    const groups = {};
+    report.assets.forEach(a => {
+      if (!/^assets\//i.test(a.path) || a.sizeBytes < 8 * KB) return;
+      const key = a.path.split('/').pop().toLowerCase() + '|' + a.sizeBytes;
+      (groups[key] = groups[key] || []).push(a);
+    });
+    Object.keys(groups).sort().forEach(k => {
+      const g = groups[k].slice().sort((a, b) => a.path < b.path ? -1 : 1);
+      if (g.length < 2) return;
+      out.push({ rule: 'DUPLICATE_CONTENT', severity: 'Info', path: g[0].path, category: g[0].category, message: 'Possible duplicate: ' + g.length + ' assets named \'' + g[0].path.split('/').pop() + '\' with identical size (' + fmtBytes(g[0].sizeBytes) + '): ' + g.slice(1).map(x => x.path).join(', '), advice: 'Run the Project Audit in the Unity Editor to confirm by SHA-256, then merge duplicates.', estimatedSavingsBytes: g.slice(1).reduce((s, x) => s + x.sizeBytes, 0) });
+    });
+    report.assets.forEach(a => {
+      if (a.category === 'Textures' && a.sizeBytes >= 16 * MB) out.push({ rule: 'TEX_LARGE', severity: a.sizeBytes >= 32 * MB ? 'Critical' : 'Warning', path: a.path, category: 'Textures', message: 'Very large texture in build (' + fmtBytes(a.sizeBytes) + '). Likely uncompressed or oversized (4K).', advice: 'Check compression (ASTC/ETC2/BC7), Max Size and mipmaps in the import settings.', estimatedSavingsBytes: Math.floor(a.sizeBytes * 0.6) });
+      if (a.category === 'Audio' && /\.wav$/i.test(a.path) && a.sizeBytes >= 2 * MB) out.push({ rule: 'AUDIO_PCM', severity: 'Warning', path: a.path, category: 'Audio', message: 'Large .wav clip in build (' + fmtBytes(a.sizeBytes) + '). Likely uncompressed PCM.', advice: 'Use Vorbis (music, Streaming) or ADPCM (SFX) in the AudioClip import settings.', estimatedSavingsBytes: Math.floor(a.sizeBytes * 0.7) });
+    });
+    return sortFindings(out);
+  }
+
+  function squarify(items, x, y, w, h) {
+    const rects = [];
+    const total = items.reduce((s, d) => s + d.value, 0);
+    if (total <= 0 || w <= 0 || h <= 0) return rects;
+    const scale = (w * h) / total;
+    const nodes = items.filter(d => d.value > 0).map(d => ({ d: d, area: d.value * scale }));
+    let cx = x, cy = y, cw = w, ch = h, i = 0;
+    function worst(row, len) {
+      const s = row.reduce((a, n) => a + n.area, 0);
+      let mx = 0, mn = Infinity;
+      row.forEach(n => { mx = Math.max(mx, n.area); mn = Math.min(mn, n.area); });
+      const s2 = s * s, l2 = len * len;
+      if (s2 === 0 || l2 === 0) return Infinity;
+      return Math.max((l2 * mx) / s2, s2 / (l2 * mn));
+    }
+    while (i < nodes.length) {
+      const horizontal = cw < ch;
+      const len = horizontal ? cw : ch;
+      const row = [nodes[i]];
+      let j = i + 1;
+      while (j < nodes.length) {
+        const cand = row.concat([nodes[j]]);
+        if (worst(cand, len) <= worst(row, len)) { row.push(nodes[j]); j++; } else break;
+      }
+      const s = row.reduce((a, n) => a + n.area, 0);
+      const thick = len > 0 ? s / len : 0;
+      let off = 0;
+      row.forEach(n => {
+        const l = thick > 0 ? n.area / thick : 0;
+        if (horizontal) rects.push({ item: n.d, x: cx + off, y: cy, w: l, h: thick });
+        else rects.push({ item: n.d, x: cx, y: cy + off, w: thick, h: l });
+        off += l;
+      });
+      if (horizontal) { cy += thick; ch -= thick; } else { cx += thick; cw -= thick; }
+      i = j;
+    }
+    return rects;
+  }
+
+  function groupByFolder(assets, prefix) {
+    const groups = new Map();
+    const pre = prefix ? prefix.replace(/\/$/, '') + '/' : '';
+    assets.forEach(a => {
+      let p = a.path.replace(/\\/g, '/');
+      if (!pre && /^built-in /i.test(p)) { p = 'Built-in/' + p.replace(/^built-in /i, '').replace(/:\s*$/, ''); }
+      if (pre && !p.startsWith(pre)) return;
+      const rest = pre ? p.slice(pre.length) : p;
+      const slash = rest.indexOf('/');
+      let key, isFolder;
+      if (slash >= 0) { key = rest.slice(0, slash); isFolder = true; }
+      else { key = rest || '(root)'; isFolder = false; }
+      const gid = (pre ? pre : '') + key + (isFolder ? '/' : '');
+      let g = groups.get(gid);
+      if (!g) {
+        g = { name: key, path: (pre ? pre : '') + key, isFolder: isFolder, value: 0, count: 0, cats: {}, asset: null };
+        if (!isFolder) g.asset = a;
+        groups.set(gid, g);
+      }
+      g.value += a.sizeBytes; g.count++;
+      g.cats[a.category] = (g.cats[a.category] || 0) + a.sizeBytes;
+    });
+    const arr = Array.from(groups.values());
+    arr.forEach(g => { g.category = Object.keys(g.cats).sort((a, b) => g.cats[b] - g.cats[a])[0] || 'Other'; });
+    return arr.sort((a, b) => b.value - a.value || (a.name < b.name ? -1 : 1));
+  }
+
+  function canonicalCats(r) {
+    const d = {};
+    if (r.categories && r.categories.length) r.categories.forEach(c => { const k = categoryOfLog(c.name); d[k] = (d[k] || 0) + c.sizeBytes; });
+    else r.assets.forEach(a => { d[a.category] = (d[a.category] || 0) + a.sizeBytes; });
+    return d;
+  }
+  function byPath(assets) {
+    const d = new Map(), cat = new Map();
+    assets.forEach(a => { const k = a.path.replace(/\\/g, '/'); d.set(k, (d.get(k) || 0) + Math.max(0, a.sizeBytes)); if (!cat.has(k)) cat.set(k, a.category); });
+    return { d: d, cat: cat };
+  }
+  function diff(base, cur, opts) {
+    opts = opts || {};
+    const res = {
+      baselineName: base.name, currentName: cur.name,
+      baselineTotal: base.totalSizeBytes || base.assets.reduce((s, a) => s + a.sizeBytes, 0),
+      currentTotal: cur.totalSizeBytes || cur.assets.reduce((s, a) => s + a.sizeBytes, 0),
+      categories: [], topGrown: [], topShrunk: [], added: [], removed: [], budget: { enabled: false, passed: true, failures: [] }
+    };
+    res.delta = res.currentTotal - res.baselineTotal;
+    res.deltaPercent = res.baselineTotal ? 100 * res.delta / res.baselineTotal : 0;
+    const bc = canonicalCats(base), cc = canonicalCats(cur);
+    CATEGORIES.forEach(n => { const b = bc[n] || 0, c = cc[n] || 0; if (b || c) res.categories.push({ name: n, baseline: b, current: c, delta: c - b }); });
+    res.categories.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || (a.name < b.name ? -1 : 1));
+    const B = byPath(base.assets), C = byPath(cur.assets);
+    const changed = [];
+    Array.from(C.d.keys()).sort().forEach(k => {
+      const cv = C.d.get(k);
+      if (!B.d.has(k)) { res.added.push({ path: k, sizeBytes: cv, category: C.cat.get(k) }); return; }
+      const bv = B.d.get(k);
+      if (bv !== cv) changed.push({ path: k, baseline: bv, current: cv, delta: cv - bv, category: C.cat.get(k) });
+    });
+    Array.from(B.d.keys()).sort().forEach(k => { if (!C.d.has(k)) res.removed.push({ path: k, sizeBytes: B.d.get(k), category: B.cat.get(k) }); });
+    const bySize = (a, b) => b.sizeBytes - a.sizeBytes || (a.path < b.path ? -1 : 1);
+    res.added.sort(bySize); res.removed.sort(bySize);
+    const topN = opts.topN || 10;
+    res.topGrown = changed.filter(x => x.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, topN);
+    res.topShrunk = changed.filter(x => x.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, topN);
+    const mb = opts.maxBuildMB, mg = opts.maxGrowthMB;
+    if (mb != null || mg != null) {
+      res.budget.enabled = true;
+      if (mb != null && res.currentTotal > mb * MB) { res.budget.passed = false; res.budget.failures.push('Build size ' + fmtBytes(res.currentTotal) + ' exceeds maxBuildMB ' + mb + ' MB.'); }
+      if (mg != null && res.delta > mg * MB) { res.budget.passed = false; res.budget.failures.push('Growth ' + fmtBytes(res.delta) + ' exceeds maxGrowthMB ' + mg + ' MB.'); }
+    }
+    return res;
+  }
+  function diffMarkdown(d) {
+    const L = [];
+    const status = !d.budget.enabled ? '' : (d.budget.passed ? ' — ✅ CI budget PASS' : ' — ❌ CI budget FAIL');
+    L.push('## AssetAudit Pro — Build Size Diff' + status, '');
+    L.push('| | Baseline | Current | Delta |', '|---|---:|---:|---:|');
+    L.push('| **Total** | ' + fmtBytes(d.baselineTotal) + ' | ' + fmtBytes(d.currentTotal) + ' | **' + signed(d.delta) + '** (' + (d.deltaPercent > 0 ? '+' : '') + d.deltaPercent.toFixed(1) + '%) |', '');
+    if (d.categories.length) {
+      L.push('### Per-category', '', '| Category | Baseline | Current | Delta |', '|---|---:|---:|---:|');
+      d.categories.forEach(c => L.push('| ' + c.name + ' | ' + fmtBytes(c.baseline) + ' | ' + fmtBytes(c.current) + ' | ' + signed(c.delta) + ' |'));
+      L.push('');
+    }
+    const tick = String.fromCharCode(96);
+    if (d.topGrown.length) {
+      L.push('### Top grown assets', '', '| Asset | Before | After | Delta |', '|---|---:|---:|---:|');
+      d.topGrown.forEach(a => L.push('| ' + tick + a.path + tick + ' | ' + fmtBytes(a.baseline) + ' | ' + fmtBytes(a.current) + ' | ' + signed(a.delta) + ' |'));
+      L.push('');
+    }
+    if (d.topShrunk.length) {
+      L.push('### Top shrunk assets', '', '| Asset | Before | After | Delta |', '|---|---:|---:|---:|');
+      d.topShrunk.forEach(a => L.push('| ' + tick + a.path + tick + ' | ' + fmtBytes(a.baseline) + ' | ' + fmtBytes(a.current) + ' | ' + signed(a.delta) + ' |'));
+      L.push('');
+    }
+    [['Newly added assets', d.added], ['Removed assets', d.removed]].forEach(pair => {
+      const t = pair[0], list = pair[1];
+      if (!list.length) return;
+      L.push('### ' + t + ' (' + list.length + ')', '', '| Asset | Size |', '|---|---:|');
+      list.slice(0, 15).forEach(a => L.push('| ' + tick + a.path + tick + ' | ' + fmtBytes(a.sizeBytes) + ' |'));
+      if (list.length > 15) L.push('| … ' + (list.length - 15) + ' more | |');
+      L.push('');
+    });
+    if (d.budget.enabled) {
+      L.push('### CI budget', '');
+      if (d.budget.passed) L.push('- ✅ Within budget.');
+      d.budget.failures.forEach(f => L.push('- ❌ ' + f));
+      L.push('');
+    }
+    L.push('_Generated by AssetAudit Pro 1.0_', '');
+    return L.join('\n');
+  }
+
+  function csvEscape(s) {
+    s = String(s == null ? '' : s);
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function toCsv(report, assets) {
+    const rows = [['section', 'name_or_path', 'category', 'size_bytes', 'size_human', 'percent', 'severity', 'rule', 'detail', 'estimated_savings_bytes']];
+    rows.push(['summary', report.name, '', report.totalSizeBytes, fmtBytes(report.totalSizeBytes), '', '', '', report.platform || '', 0]);
+    report.categories.forEach(c => rows.push(['category', c.name, categoryOfLog(c.name), c.sizeBytes, fmtBytes(c.sizeBytes), c.percent, '', '', '', 0]));
+    (assets || report.assets).forEach(a => rows.push(['asset', a.path, a.category, a.sizeBytes, fmtBytes(a.sizeBytes), (Math.round(a.percent * 1000) / 1000), '', '', a.inResources ? 'Resources' : '', 0]));
+    (report.findings || []).forEach(f => rows.push(['finding', f.path, f.category, 0, fmtBytes(0), '', f.severity, f.rule, (f.message + ' ' + f.advice).trim(), f.estimatedSavingsBytes]));
+    return rows.map(r => r.map(csvEscape).join(',')).join('\r\n') + '\r\n';
+  }
+  function toJson(report) {
+    return JSON.stringify({
+      format: 'AssetAuditPro Report', version: 1, generator: 'AssetAudit Pro 1.0 Dashboard', name: report.name, platform: report.platform, source: report.source,
+      totalSizeBytes: report.totalSizeBytes, totalUserAssetsBytes: report.totalUserAssetsBytes || 0,
+      categories: report.categories, assets: report.assets.map(a => ({ path: a.path, sizeBytes: a.sizeBytes, percent: Math.round(a.percent * 1000) / 1000, category: a.category, inResources: !!a.inResources })),
+      findings: report.findings || [], estimatedSavingsBytes: totalSavings(report.findings)
+    }, null, 2);
+  }
+
+  global.AA = { CATEGORIES: CATEGORIES, COLORS: COLORS, MB: MB, KB: KB, parseSize: parseSize, fmtBytes: fmtBytes, signed: signed, splitLines: splitLines, parseEditorLog: parseEditorLog, normalizeReport: normalizeReport, parseAny: parseAny, looksLikeJson: looksLikeJson, heuristics: heuristics, sortFindings: sortFindings, totalSavings: totalSavings, squarify: squarify, groupByFolder: groupByFolder, diff: diff, diffMarkdown: diffMarkdown, toCsv: toCsv, toJson: toJson, categoryOfPath: categoryOfPath, categoryOfLog: categoryOfLog, isInResources: isInResources, csvEscape: csvEscape };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* AssetAudit Pro — built-in realistic sample build reports (illustrative demo data, not real projects). */
+(function (global) {
+  'use strict';
+  const MB = 1024 * 1024;
+  const mb = v => Math.round(v * MB);
+
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // spec: [path, MB, category?]
+  function build(meta, cats, specs, findings, seed) {
+    const rnd = mulberry32(seed || 7);
+    const assets = specs.map(s => ({ path: s[0], sizeBytes: Math.round(s[1] * MB * (0.97 + rnd() * 0.06)), category: s[2] || global.AA.categoryOfPath(s[0]) }));
+    assets.sort((a, b) => b.sizeBytes - a.sizeBytes);
+    const total = mb(meta.totalMB);
+    assets.forEach(a => { a.percent = Math.round(100000 * a.sizeBytes / total) / 1000; a.inResources = global.AA.isInResources(a.path); });
+    const catSum = cats.reduce((s, c) => s + c[1], 0);
+    return {
+      name: meta.name, platform: meta.platform, source: 'Built-in sample', totalSizeBytes: total,
+      totalUserAssetsBytes: mb(catSum),
+      categories: cats.map(c => ({ name: c[0], sizeBytes: mb(c[1]), percent: Math.round(1000 * c[1] / catSum) / 10 })),
+      assets: assets,
+      findings: (findings || []).map(f => ({ rule: f[0], severity: f[1], path: f[2], category: f[3], message: f[4], advice: f[5], estimatedSavingsBytes: mb(f[6] || 0), fix: f[7] || '' })),
+      sample: true, label: meta.label, blurb: meta.blurb
+    };
+  }
+
+  function filler(prefix, names, ext, totalMB, n, cat) {
+    const out = [];
+    let w = 0; const weights = [];
+    for (let i = 0; i < n; i++) { const x = 1 / (i + 1.5); weights.push(x); w += x; }
+    for (let i = 0; i < n; i++) out.push([prefix + names[i % names.length] + '_' + String(i + 1).padStart(2, '0') + ext, totalMB * weights[i] / w, cat]);
+    return out;
+  }
+
+  // ---------------- Sample 1: Mobile 2D RPG ----------------
+  const rpgSpecs = [
+    ['Assets/UI/Atlases/UI_MainMenu_4K.png', 33.6], ['Assets/UI/Atlases/UI_Inventory_4K.png', 33.6], ['Assets/UI/Atlases/UI_Battle_HUD_4K.png', 21.4],
+    ['Assets/Sprites/Characters/Hero_Knight_Atlas.png', 8.2], ['Assets/Sprites/Characters/Hero_Mage_Atlas.png', 6.4], ['Assets/Sprites/Enemies/Slime_Atlas.png', 4.1],
+    ['Assets/Sprites/Enemies/Goblin_Atlas.png', 3.8], ['Assets/Sprites/Enemies/Dragon_Boss_Atlas.png', 7.6], ['Assets/Backgrounds/Town_Parallax.psd', 9.3],
+    ['Assets/Backgrounds/Forest_Parallax.psd', 8.1], ['Assets/Backgrounds/Dungeon_Parallax.png', 5.2], ['Assets/Sprites/Tiles/Grassland_Tileset.png', 3.3],
+    ['Assets/Sprites/Tiles/Cave_Tileset.png', 2.9], ['Assets/UI/Icons/ItemIcons_Atlas.png', 4.6], ['Assets/Fonts/PixelFont_SDF.asset', 1.8, 'Other'],
+    ['Assets/Audio/Music/Town_Theme.ogg', 4.2], ['Assets/Audio/Music/Battle_Theme.ogg', 3.9], ['Assets/Audio/Music/Dungeon_Theme.ogg', 3.6],
+    ['Assets/Audio/SFX/Sword_Swing.wav', 0.62], ['Assets/Audio/SFX/Hit_Impact.wav', 0.55], ['Assets/Audio/SFX/UI_Click.wav', 0.31],
+    ['Assets/Audio/SFX/Coin_Pickup.wav', 0.42], ['Assets/Audio/SFX/Menu_Open.wav', 0.28], ['Assets/Audio/SFX/Footstep_Grass.wav', 0.36],
+    ['Assets/Resources/Icons/potion_red.png', 0.21], ['Assets/Resources/Icons/potion_blue.png', 0.19], ['Assets/Resources/Prefabs/DamagePopup.prefab', 0.05, 'Other'],
+    ['Assets/UI/Icons/Duplicates/potion_red.png', 0.21], ['Assets/Art/Items/potion_red.png', 0.21],
+    ['Assets/Animations/Hero_Knight.controller', 0.12], ['Assets/Animations/Hero_Run.anim', 0.34], ['Assets/Animations/Hero_Attack.anim', 0.28],
+    ['Assets/Animations/Dragon_Boss.controller', 0.2], ['Assets/Shaders/Sprite-Outline.shader', 0.04],
+    ['Assets/Scenes/Town.unity', 0.9, 'Other'], ['Assets/Scenes/Battle.unity', 0.7, 'Other'], ['Assets/Scenes/Dungeon_01.unity', 0.8, 'Other'],
+    ['Assets/Scripts/Battle/BattleManager.cs', 0.002], ['Assets/Plugins/Android/libs/unity-classes.jar', 0.9],
+    ['Built-in Texture2D: Splash Screen Unity Logo', 2.7], ['Resources/unity_builtin_extra', 0.52],
+    ['Managed/UnityEngine.CoreModule.dll', 0.42], ['Managed/Assembly-CSharp.dll', 0.61]
+  ].concat(filler('Assets/Sprites/NPC/', ['Villager', 'Merchant', 'Guard', 'Elder'], '.png', 3.4, 8))
+   .concat(filler('Assets/Audio/SFX/', ['Spell', 'Chest', 'Door', 'LevelUp'], '.wav', 1.6, 10));
+  const rpgCats = [['Textures', 118.4], ['Meshes', 0.3], ['Animations', 1.9], ['Sounds', 15.6], ['Shaders', 3.1], ['Other Assets', 6.8], ['Levels', 2.4], ['Scripts', 0.9], ['Included DLLs', 9.7], ['File headers', 0.3]];
+  const rpgFindings = [
+    ['TEX_UNCOMPRESSED', 'Critical', 'Assets/UI/Atlases/UI_MainMenu_4K.png', 'Textures', '4096x4096 UI atlas imported as RGBA32 (uncompressed), 33.6 MB in build.', 'Set Compression to Normal Quality and use ASTC 6x6 on Android; consider splitting into 2048 atlases.', 20.2, 'compress'],
+    ['TEX_UNCOMPRESSED', 'Critical', 'Assets/UI/Atlases/UI_Inventory_4K.png', 'Textures', '4096x4096 UI atlas imported as RGBA32 (uncompressed), 33.6 MB in build.', 'Set Compression to Normal Quality (ASTC 6x6) on Android.', 20.2, 'compress'],
+    ['TEX_OVERSIZED', 'Critical', 'Assets/UI/Atlases/UI_Battle_HUD_4K.png', 'Textures', '4096x4096 exceeds the 2048 px mobile budget (21.4 MB).', 'Set Max Size to 2048 for mobile platform overrides.', 16.0, 'maxsize'],
+    ['TEX_SPRITE_MIPMAPS', 'Warning', 'Assets/Sprites/Characters/Hero_Knight_Atlas.png', 'Textures', 'Sprite atlas has Generate Mip Maps enabled (8.2 MB).', 'Disable Generate Mip Maps for 2D sprites shown at native scale.', 2.05, 'mipmaps'],
+    ['TEX_SPRITE_MIPMAPS', 'Warning', 'Assets/Sprites/Enemies/Dragon_Boss_Atlas.png', 'Textures', 'Sprite atlas has Generate Mip Maps enabled (7.6 MB).', 'Disable Generate Mip Maps for 2D sprites shown at native scale.', 1.9, 'mipmaps'],
+    ['TEX_SPRITE_MIPMAPS', 'Warning', 'Assets/UI/Icons/ItemIcons_Atlas.png', 'Textures', 'UI sprite atlas has Generate Mip Maps enabled (4.6 MB).', 'Disable Generate Mip Maps on UI sprites.', 1.15, 'mipmaps'],
+    ['AUDIO_STEREO_SFX', 'Info', 'Assets/Audio/SFX/Sword_Swing.wav', 'Audio', 'Stereo SFX clip (2 channels) — short sounds rarely need stereo.', 'Enable Force To Mono in the AudioClip import settings.', 0.25, 'forcemono'],
+    ['AUDIO_STEREO_SFX', 'Info', 'Assets/Audio/SFX/Hit_Impact.wav', 'Audio', 'Stereo SFX clip (2 channels).', 'Enable Force To Mono in the AudioClip import settings.', 0.22, 'forcemono'],
+    ['AUDIO_PCM', 'Warning', 'Assets/Audio/SFX/Coin_Pickup.wav', 'Audio', 'Uncompressed PCM audio, 430.1 KB (SFX/UI).', 'Use ADPCM or Vorbis with Compressed In Memory.', 0.25, 'audiocompress'],
+    ['AUDIO_STEREO_SFX', 'Info', 'Assets/Audio/SFX/UI_Click.wav', 'Audio', 'Stereo UI clip (2 channels).', 'Enable Force To Mono in the AudioClip import settings.', 0.12, 'forcemono'],
+    ['DUPLICATE_CONTENT', 'Warning', 'Assets/Resources/Icons/potion_red.png', 'Textures', '3 identical copies (SHA-256 4f1c9a2b77e0…): duplicates Assets/UI/Icons/Duplicates/potion_red.png, Assets/Art/Items/potion_red.png', 'Keep one copy and repoint references (use a single shared Sprite Atlas).', 0.42, ''],
+    ['TEX_NPOT_COMPRESSED', 'Info', 'Assets/Backgrounds/Dungeon_Parallax.png', 'Textures', 'Non-power-of-two texture 1920x1080 on a compressed format.', 'Pad to 2048x1024 or pack into an atlas so block compression applies efficiently.', 0, ''],
+    ['RESOURCES_BLOAT', 'Info', 'Assets/Resources/Icons/potion_red.png', 'Textures', 'Icon in Resources/ is always shipped, even if never loaded.', 'Move item icons out of Resources/ into a Sprite Atlas referenced by the inventory.', 0, '']
+  ];
+
+  // ---------------- Sample 2: WebGL Arcade Shooter ----------------
+  const webglSpecs = [
+    ['Assets/Audio/Music/Stage1_Theme.wav', 10.8], ['Assets/Audio/Music/Stage2_Theme.wav', 9.6], ['Assets/Audio/Music/Boss_Theme.wav', 7.9], ['Assets/Audio/Music/Title_Loop.wav', 4.1],
+    ['Assets/Resources/Audio/Ambient_Space.wav', 5.4], ['Assets/Audio/SFX/Laser.wav', 0.18], ['Assets/Audio/SFX/Explosion_Big.wav', 0.64], ['Assets/Audio/SFX/PowerUp.wav', 0.22],
+    ['Assets/Lightmaps/Level1/Lightmap-0_comp_light.exr', 5.8], ['Assets/Lightmaps/Level2/Lightmap-0_comp_light.exr', 5.1], ['Assets/Lightmaps/Level1/Lightmap-0_comp_dir.png', 2.2],
+    ['Assets/Sprites/Ships/PlayerShip_Atlas.png', 2.6], ['Assets/Sprites/Ships/EnemyFleet_Atlas.png', 3.1], ['Assets/Sprites/FX/Explosion_Sheet.png', 2.4],
+    ['Assets/Backgrounds/Nebula_4K.jpg', 3.3], ['Assets/UI/HUD_Atlas.png', 1.7], ['Assets/Resources/Fonts/ArcadeFont.ttf', 1.2, 'Other'],
+    ['Assets/Resources/Prefabs/BulletPool.prefab', 0.3, 'Other'], ['Assets/Resources/Data/WaveTable.json', 0.1, 'Other'],
+    ['Assets/Models/Ship_Player.fbx', 0.42], ['Assets/Models/Ship_Boss.fbx', 0.88],
+    ['Assets/Animations/Boss_Idle.anim', 0.2], ['Assets/Shaders/Unlit-Additive.shader', 0.03],
+    ['Assets/Scenes/Main.unity', 0.6, 'Other'], ['Built-in Shader: Hidden/Internal-GUITexture', 0.02], ['Managed/Assembly-CSharp.dll', 0.38],
+    ['Build/WebGL.wasm.code.unityweb', 7.9, 'Scripts/DLLs']
+  ].concat(filler('Assets/Sprites/Enemies/', ['Drone', 'Turret', 'Mine'], '.png', 2.2, 7))
+   .concat(filler('Assets/Audio/SFX/', ['Hit', 'Shield', 'Alarm'], '.ogg', 0.9, 6));
+  const webglCats = [['Textures', 27.9], ['Meshes', 1.6], ['Animations', 0.5], ['Sounds', 36.2], ['Shaders', 2.4], ['Other Assets', 3.3], ['Levels', 1.1], ['Scripts', 0.4], ['Included DLLs', 6.9], ['File headers', 0.2]];
+  const webglFindings = [
+    ['AUDIO_PCM', 'Critical', 'Assets/Audio/Music/Stage1_Theme.wav', 'Audio', 'Uncompressed PCM audio, 10.8 MB (music/ambience).', 'Use Vorbis (quality ~70) with Streaming load type for music.', 8.6, 'audiocompress'],
+    ['AUDIO_PCM', 'Critical', 'Assets/Audio/Music/Stage2_Theme.wav', 'Audio', 'Uncompressed PCM audio, 9.6 MB (music/ambience).', 'Use Vorbis (quality ~70) with Streaming load type for music.', 7.7, 'audiocompress'],
+    ['AUDIO_PCM', 'Critical', 'Assets/Audio/Music/Boss_Theme.wav', 'Audio', 'Uncompressed PCM audio, 7.9 MB (music/ambience).', 'Use Vorbis (quality ~70) with Streaming load type for music.', 6.3, 'audiocompress'],
+    ['AUDIO_PCM', 'Critical', 'Assets/Resources/Audio/Ambient_Space.wav', 'Audio', 'Uncompressed PCM audio, 5.4 MB (music/ambience) inside Resources/.', 'Use Vorbis and move out of Resources/ unless needed at startup.', 4.3, 'audiocompress'],
+    ['AUDIO_PCM', 'Warning', 'Assets/Audio/Music/Title_Loop.wav', 'Audio', 'Uncompressed PCM audio, 4.1 MB (music/ambience).', 'Use Vorbis with Streaming load type.', 3.3, 'audiocompress'],
+    ['TEX_UNCOMPRESSED', 'Warning', 'Assets/Lightmaps/Level1/Lightmap-0_comp_light.exr', 'Textures', 'Lightmap stored without compression (5.8 MB).', 'Enable compression for lightmaps (Normal Quality) — WebGL uses DXT/BC.', 3.5, 'compress'],
+    ['TEX_UNCOMPRESSED', 'Warning', 'Assets/Lightmaps/Level2/Lightmap-0_comp_light.exr', 'Textures', 'Lightmap stored without compression (5.1 MB).', 'Enable compression for lightmaps.', 3.1, 'compress'],
+    ['RESOURCES_BLOAT', 'Warning', 'Resources/', 'Other', '4 assets in Resources/ folders totalling 7.0 MB are always included in the build.', 'Move rarely used assets out of Resources/ and load them via Addressables or direct references.', 0, ''],
+    ['RESOURCES_BLOAT', 'Info', 'Assets/Resources/Audio/Ambient_Space.wav', 'Audio', 'Large asset in Resources/ (5.4 MB) is always shipped, even if never loaded.', 'Confirm it is needed at startup; otherwise move it out of Resources/.', 0, ''],
+    ['AUDIO_STEREO_SFX', 'Info', 'Assets/Audio/SFX/Explosion_Big.wav', 'Audio', 'Stereo SFX clip (2 channels).', 'Enable Force To Mono for positional SFX.', 0.26, 'forcemono']
+  ];
+
+  // ---------------- Sample 3: 3D URP Indie Adventure ----------------
+  const urpSpecs = [
+    ['Assets/Art/Environment/Forest/T_Oak_Bark_Albedo_4K.png', 21.3], ['Assets/Art/Environment/Forest/T_Oak_Bark_Normal_4K.png', 21.3],
+    ['Assets/Art/Environment/Rocks/T_Cliff_Albedo_4K.png', 18.6], ['Assets/Art/Environment/Rocks/T_Cliff_Normal_4K.png', 16.2], ['Assets/Art/Environment/Rocks/T_Cliff_MaskMap_4K.png', 14.9],
+    ['Assets/Art/Characters/Hero/T_Hero_Albedo_4K.png', 12.8], ['Assets/Art/Characters/Hero/T_Hero_Normal_4K.png', 11.4],
+    ['Assets/Art/Environment/Terrain/Terrain_Splat_4K.png', 17.5], ['Assets/Art/Props/T_Castle_Wall_4K.png', 13.2], ['Assets/Art/Sky/Skybox_HDRI_8K.exr', 48.0],
+    ['Assets/Art/Environment/Terrain/TerrainData.asset', 22.4, 'Other'], ['Assets/Art/Environment/Terrain/TerrainData_02.asset', 19.8, 'Other'],
+    ['Assets/Models/Environment/Castle_Modular.fbx', 28.6], ['Assets/Models/Environment/Forest_Trees.fbx', 24.1], ['Assets/Models/Characters/Hero.fbx', 12.3],
+    ['Assets/Models/Characters/NPC_Guard.fbx', 8.9], ['Assets/Models/Props/Props_Pack.fbx', 15.7], ['Assets/Models/Environment/Rocks.fbx', 9.4],
+    ['Assets/Animations/Hero/Hero_Locomotion.fbx', 6.8, 'Animations'], ['Assets/Animations/Hero/Hero_Combat.fbx', 9.2, 'Animations'], ['Assets/Animations/NPC/NPC_Anims.fbx', 5.5, 'Animations'],
+    ['Assets/Audio/Music/Overworld_Theme.ogg', 6.1], ['Assets/Audio/Music/Castle_Theme.ogg', 5.4], ['Assets/Audio/Ambience/Forest_Ambience.wav', 14.2],
+    ['Assets/Audio/SFX/Footsteps_Pack.wav', 3.3], ['Assets/Scenes/Prototype_OldVillage.unity', 18.9, 'Other'], ['Assets/Scenes/Prototype_TestArena.unity', 12.4, 'Other'],
+    ['Assets/Scenes/Overworld.unity', 9.6, 'Other'], ['Assets/Scenes/Castle_Interior.unity', 7.8, 'Other'],
+    ['Assets/Resources/Debug/DebugConsole.prefab', 1.4, 'Other'], ['Assets/Shaders/URP_Custom/Foliage_Wind.shadergraph', 0.3],
+    ['Assets/Plugins/ThirdParty/Analytics.dll', 2.1], ['Managed/Unity.RenderPipelines.Universal.Runtime.dll', 1.9], ['Built-in Texture2D: Splash Screen Unity Logo', 2.7]
+  ].concat(filler('Assets/Art/Props/', ['T_Barrel', 'T_Crate', 'T_Torch', 'T_Banner', 'T_Fence'], '.png', 120, 22))
+   .concat(filler('Assets/Art/Environment/Foliage/', ['T_Grass', 'T_Bush', 'T_Fern', 'T_Flower'], '.png', 90, 16))
+   .concat(filler('Assets/Models/Props/', ['SM_Table', 'SM_Chair', 'SM_Lamp', 'SM_Cart'], '.fbx', 40, 14))
+   .concat(filler('Assets/Audio/SFX/', ['Swing', 'Impact', 'UI', 'Magic'], '.ogg', 12, 12));
+  const urpCats = [['Textures', 612.5], ['Meshes', 148.2], ['Animations', 31.4], ['Sounds', 44.7], ['Shaders', 18.9], ['Other Assets', 71.3], ['Levels', 52.6], ['Scripts', 2.8], ['Included DLLs', 38.4], ['File headers', 1.1]];
+  const urpFindings = [
+    ['TEX_OVERSIZED', 'Warning', 'Assets/Art/Sky/Skybox_HDRI_8K.exr', 'Textures', '8192x4096 HDRI skybox (48.0 MB) — far above what the game camera resolves.', 'Use a 2048 or 4096 cubemap; HDR cubemaps compress well with BC6H.', 36.0, 'maxsize'],
+    ['TEX_UNCOMPRESSED', 'Critical', 'Assets/Art/Environment/Forest/T_Oak_Bark_Normal_4K.png', 'Textures', 'Uncompressed normal map (RGBA32), 21.3 MB in build.', 'Use BC5/BC7 compression for normal maps on desktop.', 12.8, 'compress'],
+    ['TEX_UNCOMPRESSED', 'Critical', 'Assets/Art/Environment/Rocks/T_Cliff_Normal_4K.png', 'Textures', 'Uncompressed normal map (RGBA32), 16.2 MB in build.', 'Use BC5/BC7 compression for normal maps.', 9.7, 'compress'],
+    ['TEX_OVERSIZED', 'Info', 'Assets/Art/Props/T_Castle_Wall_4K.png', 'Textures', '4096x4096 texture on small props — 2048 is visually identical at gameplay distance.', 'Set Max Size to 2048 for prop textures.', 9.9, 'maxsize'],
+    ['MESH_READWRITE', 'Warning', 'Assets/Models/Environment/Forest_Trees.fbx', 'Meshes', 'Read/Write Enabled keeps a CPU copy of the mesh in memory (24.1 MB on disk).', 'Disable Read/Write on meshes not modified or read by scripts at runtime.', 0, 'readwrite'],
+    ['MESH_READWRITE', 'Warning', 'Assets/Models/Environment/Castle_Modular.fbx', 'Meshes', 'Read/Write Enabled keeps a CPU copy of the mesh in memory (28.6 MB on disk).', 'Disable Read/Write on static environment meshes.', 0, 'readwrite'],
+    ['MESH_READWRITE', 'Warning', 'Assets/Models/Props/Props_Pack.fbx', 'Meshes', 'Read/Write Enabled keeps a CPU copy of the mesh in memory (15.7 MB on disk).', 'Disable Read/Write on props.', 0, 'readwrite'],
+    ['UNUSED_ASSET', 'Warning', 'Assets/Scenes/Prototype_OldVillage.unity', 'Other', 'Prototype scene not referenced by any enabled Build Settings scene, Resources/ or StreamingAssets/ (18.9 MB on disk).', 'Verify nothing loads it, then move it out of Assets/ or delete it.', 0, ''],
+    ['UNUSED_ASSET', 'Warning', 'Assets/Scenes/Prototype_TestArena.unity', 'Other', 'Prototype scene not referenced by any enabled Build Settings scene (12.4 MB on disk).', 'Move prototype scenes out of Assets/ or delete them.', 0, ''],
+    ['AUDIO_PCM', 'Critical', 'Assets/Audio/Ambience/Forest_Ambience.wav', 'Audio', 'Uncompressed PCM audio, 14.2 MB (music/ambience).', 'Use Vorbis with Streaming load type for ambience.', 11.4, 'audiocompress'],
+    ['AUDIO_PCM', 'Warning', 'Assets/Audio/SFX/Footsteps_Pack.wav', 'Audio', 'Uncompressed PCM audio, 3.3 MB (SFX).', 'Use ADPCM or Vorbis.', 2.0, 'audiocompress'],
+    ['RESOURCES_BLOAT', 'Info', 'Assets/Resources/Debug/DebugConsole.prefab', 'Other', 'Debug console in Resources/ ships in release builds.', 'Wrap debug-only Resources in a development-only folder or strip it.', 0, '']
+  ];
+
+  const samples = [
+    build({ name: 'Mobile 2D RPG (Android AAB — 184.6 MB)', label: 'Mobile 2D RPG', totalMB: 184.6, platform: 'Android', blurb: '4K uncompressed UI atlases, mipmaps on sprites, stereo WAV SFX, duplicate icons' }, rpgCats, rpgSpecs, rpgFindings, 11),
+    build({ name: 'WebGL Arcade Shooter (WebGL — 62.4 MB)', label: 'WebGL Arcade Shooter', totalMB: 62.4, platform: 'WebGL', blurb: 'Bloated music WAVs, uncompressed lightmaps, Resources/ bloat' }, webglCats, webglSpecs, webglFindings, 23),
+    build({ name: '3D URP Indie Adventure (Windows x64 — 1.24 GB)', label: '3D URP Indie Adventure', totalMB: 1269.76, platform: 'Windows x64', blurb: '4K PBR textures, Read/Write meshes, unused prototype scenes' }, urpCats, urpSpecs, urpFindings, 37)
+  ];
+
+  // Before vs After optimization diff sample (based on the Mobile 2D RPG).
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  const before = clone(samples[0]);
+  before.name = 'Mobile 2D RPG — Before optimization (184.6 MB)';
+  const after = clone(samples[0]);
+  after.name = 'Mobile 2D RPG — After optimization (118.9 MB)';
+  after.totalSizeBytes = mb(118.9);
+  const shrink = {
+    'Assets/UI/Atlases/UI_MainMenu_4K.png': 0.25, 'Assets/UI/Atlases/UI_Inventory_4K.png': 0.25, 'Assets/UI/Atlases/UI_Battle_HUD_4K.png': 0.22,
+    'Assets/Sprites/Characters/Hero_Knight_Atlas.png': 0.75, 'Assets/Sprites/Enemies/Dragon_Boss_Atlas.png': 0.75, 'Assets/UI/Icons/ItemIcons_Atlas.png': 0.75,
+    'Assets/Audio/SFX/Sword_Swing.wav': 0.3, 'Assets/Audio/SFX/Hit_Impact.wav': 0.3, 'Assets/Audio/SFX/Coin_Pickup.wav': 0.35
+  };
+  after.assets = after.assets.filter(a => a.path !== 'Assets/UI/Icons/Duplicates/potion_red.png' && a.path !== 'Assets/Art/Items/potion_red.png');
+  after.assets.forEach(a => { if (shrink[a.path]) a.sizeBytes = Math.round(a.sizeBytes * shrink[a.path]); });
+  after.assets.push({ path: 'Assets/UI/Atlases/UI_Common_Atlas.spriteatlas', sizeBytes: mb(2.1), percent: 0, category: 'Textures', inResources: false });
+  after.assets.push({ path: 'Assets/Audio/SFX/Sword_Swing_v2.ogg', sizeBytes: mb(0.08), percent: 0, category: 'Audio', inResources: false });
+  after.assets.sort((a, b) => b.sizeBytes - a.sizeBytes);
+  after.assets.forEach(a => a.percent = Math.round(100000 * a.sizeBytes / after.totalSizeBytes) / 1000);
+  const afterCats = { 'Textures': 60.1, 'Sounds': 12.4 };
+  after.categories.forEach(c => { if (afterCats[c.name] != null) c.sizeBytes = mb(afterCats[c.name]); });
+  const sum = after.categories.reduce((s, c) => s + c.sizeBytes, 0);
+  after.categories.forEach(c => c.percent = Math.round(1000 * c.sizeBytes / sum) / 10);
+  after.findings = [];
+
+  /** Renders a report as Unity Editor.log text (used for sample Editor.log downloads / tests). */
+  function toEditorLog(r) {
+    const L = ['Starting Player Build', 'Building Library\\Bee\\artifacts\\buildprogram ' + (r.platform === 'Android' ? 'Android' : r.platform === 'WebGL' ? 'WebGL' : 'StandaloneWindows64'), 'Build Report', 'Uncompressed usage by category (Percentages based on user generated assets only):'];
+    function sz(b) { if (b >= 1024 * MB) return (b / (1024 * MB)).toFixed(1) + ' gb'; if (b >= MB) return (b / MB).toFixed(1) + ' mb'; if (b >= 1024) return (b / 1024).toFixed(1) + ' kb'; return b + ' bytes'; }
+    r.categories.forEach(c => L.push(c.name.padEnd(23, ' ') + sz(c.sizeBytes) + '\t ' + c.percent.toFixed(1) + '% '));
+    L.push('Complete build size    ' + sz(r.totalSizeBytes));
+    L.push('Used Assets and files from the Resources folder, sorted by uncompressed size:');
+    r.assets.forEach(a => L.push(' ' + sz(a.sizeBytes) + '\t ' + a.percent.toFixed(1) + '% ' + a.path));
+    L.push('-------------------------------------------------------------------------------');
+    return L.join('\r\n') + '\r\n';
+  }
+
+  global.AA_SAMPLES = samples;
+  global.AA_DIFF_SAMPLE = { baseline: before, current: after };
+  global.AA_TO_LOG = toEditorLog;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* AssetAudit Pro 1.0 dashboard UI. MODE is 'full' or 'lite' (set by the page). */
+(function () {
+  'use strict';
+  const A = window.AA, MODE = window.AA_MODE || 'full', LITE = MODE === 'lite';
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const state = {
+    report: null, reports: [], reportIdx: 0, sourceLabel: '', sampleId: null,
+    prefix: '', catOff: new Set(), rects: [], hover: null,
+    sortKey: 'sizeBytes', sortDir: -1, search: '',
+    auditSev: 'All',
+    diffBase: null, diffCur: null, diffRes: null
+  };
+
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2200); }
+  function download(name, content, mime) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mime || 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+  }
+  function setStatus(msg, err) { const s = $('#status'); s.textContent = msg; s.classList.toggle('err', !!err); }
+
+  // ---------------- report loading ----------------
+  function ensureFindings(r) {
+    if (!r.findings || !r.findings.length) { r.findings = A.heuristics(r); r.findingsSource = 'heuristic'; }
+    else r.findingsSource = r.findingsSource || 'report';
+    r.findings = A.sortFindings(r.findings);
+    return r;
+  }
+  function setReports(reports, idx, label, sampleId) {
+    state.reports = reports; state.reportIdx = idx; state.sourceLabel = label; state.sampleId = sampleId || null;
+    const r = ensureFindings(JSON.parse(JSON.stringify(reports[idx])));
+    state.report = r; state.prefix = ''; state.catOff.clear();
+    renderAll();
+  }
+  function loadSample(i) {
+    const s = window.AA_SAMPLES[i];
+    setReports([s], 0, 'Built-in sample', 'sample' + i);
+    setStatus('Loaded sample: ' + s.name);
+  }
+  function loadText(text, filename) {
+    try {
+      const res = A.parseAny(text);
+      const reports = res.reports;
+      if (res.kind === 'log') reports.forEach((r, i) => { r.name = (filename || 'Editor.log') + ' — ' + r.name; });
+      else if (filename) reports[0].name = reports[0].name && reports[0].name !== 'Imported report' ? reports[0].name : filename;
+      setReports(reports, reports.length - 1, filename || 'Dropped file', null);
+      setStatus('Parsed ' + (res.kind === 'log' ? reports.length + ' build report(s) from ' + (filename || 'Editor.log') + ' (showing the latest)' : 'JSON report ' + (filename || '')) + ' — processed locally in your browser.');
+    } catch (e) {
+      setStatus('Could not parse ' + (filename || 'input') + ': ' + e.message, true);
+    }
+  }
+  function readFile(file, cb) {
+    const fr = new FileReader();
+    fr.onload = () => cb(String(fr.result), file.name);
+    fr.onerror = () => setStatus('Could not read file.', true);
+    fr.readAsText(file);
+  }
+
+  // ---------------- rendering ----------------
+  function renderAll() {
+    renderSamples(); renderKpis(); renderReportPicker(); renderCrumbs(); renderChips(); drawTreemap(); renderCategories(); renderTable(); renderAudit();
+  }
+  function renderSamples() {
+    $$('.sample').forEach((b, i) => b.classList.toggle('active', state.sampleId === 'sample' + i));
+  }
+  function catTotals(r) {
+    const d = {};
+    if (r.categories.length) r.categories.forEach(c => { const k = A.categoryOfLog(c.name); d[k] = (d[k] || 0) + c.sizeBytes; });
+    else r.assets.forEach(a => d[a.category] = (d[a.category] || 0) + a.sizeBytes);
+    return d;
+  }
+  function renderKpis() {
+    const r = state.report; if (!r) return;
+    $('#kpiTotal').textContent = A.fmtBytes(r.totalSizeBytes);
+    $('#kpiName').textContent = r.name;
+    $('#kpiAssets').textContent = r.assets.length.toLocaleString('en-US');
+    $('#kpiSource').textContent = state.sourceLabel + (r.platform ? ' · ' + r.platform : '');
+    const listed = r.assets.reduce((s, a) => s + a.sizeBytes, 0);
+    $('#kpiListed').textContent = A.fmtBytes(listed);
+    const f = r.findings || [];
+    $('#kpiFindings').textContent = f.length;
+    $('#kpiSev').textContent = f.filter(x => x.severity === 'Critical').length + ' critical · ' + f.filter(x => x.severity === 'Warning').length + ' warning';
+    $('#kpiSavings').textContent = '≈ ' + A.fmtBytes(A.totalSavings(f));
+  }
+  function renderReportPicker() {
+    const sel = $('#reportPicker');
+    if (state.reports.length > 1) {
+      sel.classList.remove('hidden');
+      sel.innerHTML = state.reports.map((r, i) => '<option value="' + i + '"' + (i === state.reportIdx ? ' selected' : '') + '>' + esc(r.name) + ' — ' + A.fmtBytes(r.totalSizeBytes) + '</option>').join('');
+    } else sel.classList.add('hidden');
+  }
+  function renderCrumbs() {
+    const parts = state.prefix ? state.prefix.split('/') : [];
+    let html = '<span class="crumb' + (parts.length ? '' : ' cur') + '" data-prefix="">All</span>';
+    let acc = '';
+    parts.forEach((p, i) => { acc += (acc ? '/' : '') + p; html += '<span class="muted">›</span><span class="crumb' + (i === parts.length - 1 ? ' cur' : '') + '" data-prefix="' + esc(acc) + '">' + esc(p) + '</span>'; });
+    $('#crumbs').innerHTML = html;
+    $$('#crumbs .crumb').forEach(c => c.onclick = () => { state.prefix = c.dataset.prefix; renderCrumbs(); drawTreemap(); });
+  }
+  function renderChips() {
+    const r = state.report;
+    const present = A.CATEGORIES.filter(c => r.assets.some(a => a.category === c));
+    $('#chips').innerHTML = present.map(c => '<span class="chip' + (state.catOff.has(c) ? ' off' : '') + '" data-cat="' + esc(c) + '"><i class="dot" style="background:' + A.COLORS[c] + '"></i>' + esc(c) + '</span>').join('');
+    $$('#chips .chip').forEach(ch => ch.onclick = () => { const c = ch.dataset.cat; if (state.catOff.has(c)) state.catOff.delete(c); else state.catOff.add(c); renderChips(); drawTreemap(); renderTable(); });
+  }
+  function visibleAssets() {
+    const r = state.report;
+    return r.assets.filter(a => !state.catOff.has(a.category));
+  }
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    r = Math.round(r * f); g = Math.round(g * f); b = Math.round(b * f);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function fitText(ctx, text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    let lo = 0, hi = text.length;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ctx.measureText(text.slice(0, mid) + '…').width <= maxW) lo = mid; else hi = mid - 1; }
+    return lo > 0 ? text.slice(0, lo) + '…' : '';
+  }
+  function drawTreemap() {
+    const cv = $('#treemap'); if (!cv || !state.report) return;
+    const wrap = cv.parentElement; const W = wrap.clientWidth, H = wrap.clientHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#0c1220'; ctx.fillRect(0, 0, W, H);
+    const assets = visibleAssets();
+    const rects = [];
+    const total = state.report.totalSizeBytes || assets.reduce((s, a) => s + a.sizeBytes, 0);
+    function layout(prefix, x, y, w, h, depth) {
+      const nodes = A.groupByFolder(assets, prefix);
+      const rs = A.squarify(nodes, x, y, w, h);
+      rs.forEach(rc => {
+        const g = rc.item;
+        const rx = rc.x + 1, ry = rc.y + 1, rw = Math.max(0, rc.w - 2), rh = Math.max(0, rc.h - 2);
+        if (g.isFolder && depth < 4 && rw > 70 && rh > 46) {
+          // container with header strip
+          ctx.fillStyle = shade(A.COLORS[g.category] || A.COLORS.Other, 0.32);
+          roundRect(ctx, rx, ry, rw, rh, 4); ctx.fill();
+          ctx.fillStyle = '#dbe4f5'; ctx.font = '600 11.5px system-ui, sans-serif';
+          ctx.save(); ctx.beginPath(); ctx.rect(rx + 3, ry, rw - 6, 16); ctx.clip();
+          ctx.fillText(fitText(ctx, g.name + '/  ·  ' + A.fmtBytes(g.value), rw - 8), rx + 5, ry + 12.5);
+          ctx.restore();
+          rects.push({ x: rx, y: ry, w: rw, h: 16, item: g, header: true });
+          layout(g.path, rx + 3, ry + 17, rw - 6, rh - 20, depth + 1);
+        } else {
+          const base = A.COLORS[g.category] || A.COLORS.Other;
+          ctx.fillStyle = shade(base, g.isFolder ? 0.7 : 0.95);
+          roundRect(ctx, rx, ry, rw, rh, 3); ctx.fill();
+          if (g.isFolder) { ctx.strokeStyle = shade(base, 1.2); ctx.lineWidth = 1.2; roundRect(ctx, rx + 0.6, ry + 0.6, Math.max(0, rw - 1.2), Math.max(0, rh - 1.2), 3); ctx.stroke(); }
+          if (rw > 50 && rh > 26) {
+            ctx.save(); ctx.beginPath(); ctx.rect(rx + 3, ry + 2, rw - 6, rh - 4); ctx.clip();
+            ctx.fillStyle = '#ffffff'; ctx.font = '600 12px system-ui, sans-serif';
+            ctx.fillText(fitText(ctx, g.name + (g.isFolder ? '/' : ''), rw - 8), rx + 5, ry + 15);
+            if (rh > 40) { ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#ffffffdd'; ctx.fillText(fitText(ctx, A.fmtBytes(g.value) + ' · ' + (total ? (100 * g.value / total).toFixed(1) : '0') + '%', rw - 8), rx + 5, ry + 29); }
+            ctx.restore();
+          }
+          rects.push({ x: rc.x, y: rc.y, w: rc.w, h: rc.h, item: g, header: false });
+        }
+      });
+    }
+    layout(state.prefix, 0, 0, W, H, 0);
+    if (state.hover) {
+      const rc = rects.find(r => r.item === state.hover);
+      if (rc) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(rc.x + 1, rc.y + 1, Math.max(0, rc.w - 2), Math.max(0, rc.h - 2)); }
+    }
+    state.rects = rects;
+    if (!rects.length) { ctx.fillStyle = '#93a0b8'; ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('No assets match the current filter.', W / 2, H / 2); ctx.textAlign = 'left'; }
+    cv.dataset.rects = String(rects.length);
+    cv.dataset.prefix = state.prefix;
+    rememberBitmap();
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2); if (r < 0) r = 0;
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function hitTest(ev) {
+    const cv = $('#treemap'); const b = cv.getBoundingClientRect();
+    const x = (ev.clientX - b.left) * (cv.parentElement.clientWidth / b.width), y = (ev.clientY - b.top) * (cv.parentElement.clientHeight / b.height);
+    const hits = state.rects.filter(rc => x >= rc.x && x < rc.x + rc.w && y >= rc.y && y < rc.y + rc.h); hits.sort((a, b) => a.w * a.h - b.w * b.h); return hits[0] || null;
+  }
+  function bindTreemap() {
+    const cv = $('#treemap'), tip = $('#tip');
+    cv.addEventListener('mousemove', ev => {
+      const rc = hitTest(ev); const g = rc ? rc.item : null;
+      if (g !== state.hover) { state.hover = g; drawTreemap(); }
+      if (!g) { tip.style.display = 'none'; return; }
+      const total = state.report.totalSizeBytes || 1;
+      const path = g.isFolder ? g.path + '/' : (g.asset ? g.asset.path : g.path);
+      tip.innerHTML = '<b>' + esc(path) + '</b><br>' + A.fmtBytes(g.value) + ' (' + g.value.toLocaleString('en-US') + ' bytes) · ' + (100 * g.value / total).toFixed(2) + '% of build<br>' +
+        '<span class="muted">' + esc(g.isFolder ? 'Folder · ' + g.count + ' items · dominant: ' + g.category : g.category) + (g.isFolder ? '' : (g.asset && g.asset.inResources ? ' · Resources/' : '')) + '</span>';
+      tip.style.display = 'block';
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      let lx = ev.clientX + 14, ly = ev.clientY + 14;
+      if (lx + tw > window.innerWidth - 8) lx = ev.clientX - tw - 14;
+      if (ly + th > window.innerHeight - 8) ly = ev.clientY - th - 14;
+      tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+    });
+    cv.addEventListener('mouseleave', () => { tip.style.display = 'none'; if (state.hover) { state.hover = null; drawTreemap(); } });
+    cv.addEventListener('click', ev => {
+      const rc = hitTest(ev); if (!rc) return;
+      const g = rc.item;
+      if (g.isFolder) { state.prefix = g.path; state.hover = null; tip.style.display = 'none'; renderCrumbs(); drawTreemap(); }
+    });
+    cv.addEventListener('contextmenu', ev => { ev.preventDefault(); goUp(); });
+    window.addEventListener('resize', () => drawTreemap());
+  }
+  function goUp() {
+    if (!state.prefix) return;
+    const i = state.prefix.lastIndexOf('/'); state.prefix = i < 0 ? '' : state.prefix.slice(0, i);
+    renderCrumbs(); drawTreemap();
+  }
+
+  function renderCategories() {
+    const r = state.report; const d = catTotals(r);
+    const rows = r.categories.length ? r.categories.slice().sort((a, b) => b.sizeBytes - a.sizeBytes) : Object.keys(d).map(k => ({ name: k, sizeBytes: d[k], percent: 0 }));
+    const max = Math.max(1, ...rows.map(c => c.sizeBytes));
+    $('#catBars').innerHTML = rows.map(c => {
+      const k = A.categoryOfLog(c.name);
+      return '<div class="catrow"><div class="t"><span><i class="dot" style="background:' + A.COLORS[k] + '"></i> ' + esc(c.name) + '</span><span>' + A.fmtBytes(c.sizeBytes) + (c.percent ? ' · ' + c.percent.toFixed(1) + '%' : '') + '</span></div><div class="bar"><i style="width:' + (100 * c.sizeBytes / max).toFixed(1) + '%;background:' + A.COLORS[k] + '"></i></div></div>';
+    }).join('') + '<div class="catrow"><div class="t"><b>Complete build size</b><b>' + A.fmtBytes(r.totalSizeBytes) + '</b></div></div>';
+  }
+
+  function tableAssets() {
+    let list = visibleAssets();
+    const q = state.search.trim().toLowerCase();
+    if (q) list = list.filter(a => a.path.toLowerCase().includes(q));
+    if (state.prefix && !LITE) { const pre = state.prefix + '/'; list = list.filter(a => a.path.replace(/\\/g, '/').startsWith(pre) || (state.prefix === 'Built-in' && /^built-in /i.test(a.path))); }
+    const k = state.sortKey, dir = state.sortDir;
+    return list.slice().sort((a, b) => { const va = a[k], vb = b[k]; if (typeof va === 'string') return dir * va.localeCompare(vb); return dir * (va - vb); });
+  }
+  function renderTable() {
+    const r = state.report; const total = r.totalSizeBytes || 1;
+    if (LITE) {
+      const top = r.assets.slice().sort((a, b) => b.sizeBytes - a.sizeBytes).slice(0, 10);
+      $('#assetTable tbody').innerHTML = top.map((a, i) => '<tr><td class="num">' + (i + 1) + '</td><td class="path">' + esc(a.path) + '</td><td><i class="dot" style="background:' + A.COLORS[a.category] + '"></i> ' + esc(a.category) + '</td><td class="num">' + A.fmtBytes(a.sizeBytes) + '</td><td class="num">' + (100 * a.sizeBytes / total).toFixed(2) + '%</td></tr>').join('');
+      return;
+    }
+    const list = tableAssets();
+    $('#tableCount').textContent = list.length + ' assets';
+    $('#assetTable tbody').innerHTML = list.slice(0, 3000).map(a => '<tr><td class="path">' + esc(a.path) + '</td><td><i class="dot" style="background:' + A.COLORS[a.category] + '"></i> ' + esc(a.category) + '</td><td class="num">' + A.fmtBytes(a.sizeBytes) + '</td><td class="num">' + (100 * a.sizeBytes / total).toFixed(2) + '%</td><td>' + (a.inResources ? 'Resources' : '') + '</td></tr>').join('');
+  }
+
+  function renderAudit() {
+    if (LITE) return;
+    const r = state.report; const all = r.findings || [];
+    const list = state.auditSev === 'All' ? all : all.filter(f => f.severity === state.auditSev);
+    $('#auditSummary').innerHTML = '<div class="kpis" style="margin:0 0 12px">' +
+      '<div class="kpi"><div class="l">Estimated savings</div><div class="v" id="auditSavings">≈ ' + A.fmtBytes(A.totalSavings(all)) + '</div><div class="s">conservative estimate</div></div>' +
+      '<div class="kpi"><div class="l">Critical</div><div class="v" style="color:var(--crit)">' + all.filter(f => f.severity === 'Critical').length + '</div></div>' +
+      '<div class="kpi"><div class="l">Warning</div><div class="v" style="color:var(--warn)">' + all.filter(f => f.severity === 'Warning').length + '</div></div>' +
+      '<div class="kpi"><div class="l">Info</div><div class="v" style="color:var(--info)">' + all.filter(f => f.severity === 'Info').length + '</div></div></div>' +
+      '<div class="status" style="margin-bottom:8px">' + (r.findingsSource === 'heuristic' ? 'Findings estimated from the build report alone (paths, sizes, Resources/). For importer-level checks (compression, mipmaps, Read/Write, SHA-256 duplicates, unused assets) run the Project Audit in the Unity Editor package and export assetaudit_report.json.' : 'Findings from the Unity Editor Project Audit / sample analysis.') + '</div>';
+    $('#findings').innerHTML = list.length ? list.map(f => '<div class="finding" data-sev="' + f.severity + '"><div class="h"><span class="sev ' + f.severity + '">' + f.severity + '</span><span class="muted">' + esc(f.rule) + '</span><span class="p">' + esc(f.path) + '</span>' + (f.estimatedSavingsBytes ? '<span class="spacer"></span><b>≈ ' + A.fmtBytes(f.estimatedSavingsBytes) + '</b>' : '') + '</div><div class="m">' + esc(f.message) + '</div><div class="a">Fix: ' + esc(f.advice) + '</div></div>').join('') : '<div class="muted">No findings for this filter.</div>';
+  }
+
+  // ---------------- diff ----------------
+  function num(id) { const v = $(id).value.trim(); if (!v) return null; const n = parseFloat(v.replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; }
+  function renderDiff() {
+    const out = $('#diffOut');
+    if (!state.diffBase || !state.diffCur) { out.innerHTML = '<div class="muted">Load a baseline and a current report, or try the built-in Before vs After Optimization sample.</div>'; return; }
+    const d = A.diff(state.diffBase, state.diffCur, { maxBuildMB: num('#maxBuild'), maxGrowthMB: num('#maxGrowth') });
+    state.diffRes = d;
+    const cls = v => v > 0 ? 'delta-pos' : v < 0 ? 'delta-neg' : '';
+    let h = '<div class="kpis">' +
+      '<div class="kpi"><div class="l">Baseline</div><div class="v">' + A.fmtBytes(d.baselineTotal) + '</div><div class="s">' + esc(d.baselineName) + '</div></div>' +
+      '<div class="kpi"><div class="l">Current</div><div class="v" id="diffCurrent">' + A.fmtBytes(d.currentTotal) + '</div><div class="s">' + esc(d.currentName) + '</div></div>' +
+      '<div class="kpi"><div class="l">Delta</div><div class="v ' + cls(d.delta) + '" id="diffDelta">' + A.signed(d.delta) + '</div><div class="s">' + (d.deltaPercent > 0 ? '+' : '') + d.deltaPercent.toFixed(1) + '%</div></div>' +
+      '<div class="kpi"><div class="l">Added / Removed</div><div class="v">' + d.added.length + ' / ' + d.removed.length + '</div><div class="s">+' + A.fmtBytes(d.added.reduce((s, a) => s + a.sizeBytes, 0)) + ' / -' + A.fmtBytes(d.removed.reduce((s, a) => s + a.sizeBytes, 0)) + '</div></div></div>';
+    if (d.budget.enabled) {
+      const mb = num('#maxBuild'); const lim = mb != null ? mb * A.MB : Math.max(d.currentTotal, d.baselineTotal) * 1.1;
+      const p = Math.min(100, 100 * d.currentTotal / (lim * 1.25));
+      h += '<div class="budget panel" id="budgetBox"><b>CI budget: <span id="budgetStatus" class="' + (d.budget.passed ? 'delta-neg' : 'delta-pos') + '">' + (d.budget.passed ? 'PASS' : 'FAIL') + '</span></b>' +
+        '<div class="budgetbar" style="margin-top:6px"><i style="width:' + p.toFixed(1) + '%;background:' + (d.budget.passed ? '#3ecf8e' : '#ff5d6c') + '"></i>' + (mb != null ? '<span class="lim" style="left:' + (100 / 1.25).toFixed(1) + '%"></span>' : '') + '</div>' +
+        '<div class="status">' + (mb != null ? 'Current ' + A.fmtBytes(d.currentTotal) + ' vs max ' + mb + ' MB (white line). ' : '') + d.budget.failures.map(esc).join(' ') + '</div></div>';
+    }
+    h += '<div class="grid2" style="margin-top:12px"><div class="panel"><h3>Per-category delta</h3><table><thead><tr><th>Category</th><th class="num">Baseline</th><th class="num">Current</th><th class="num">Delta</th></tr></thead><tbody>' +
+      d.categories.map(c => '<tr><td><i class="dot" style="background:' + A.COLORS[c.name] + '"></i> ' + esc(c.name) + '</td><td class="num">' + A.fmtBytes(c.baseline) + '</td><td class="num">' + A.fmtBytes(c.current) + '</td><td class="num ' + cls(c.delta) + '">' + A.signed(c.delta) + '</td></tr>').join('') + '</tbody></table></div>';
+    const dtab = (title, list, kind) => '<div class="panel" style="margin-bottom:12px"><h3>' + title + ' (' + list.length + ')</h3>' + (list.length ? '<table><tbody>' + list.map(a => '<tr><td class="path">' + esc(a.path) + '</td><td class="num ' + (kind === 'grown' ? 'delta-pos' : kind === 'shrunk' ? 'delta-neg' : '') + '">' + (kind === 'grown' || kind === 'shrunk' ? A.signed(a.delta) : A.fmtBytes(a.sizeBytes)) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">None</div>') + '</div>';
+    h += '<div>' + dtab('Top grown assets', d.topGrown, 'grown') + dtab('Top shrunk assets', d.topShrunk, 'shrunk') + '</div></div>';
+    h += '<div class="grid2">' + dtab('Newly added assets', d.added, 'added') + dtab('Removed assets', d.removed, 'removed') + '</div>';
+    h += '<div class="row" style="margin-top:6px"><button class="btn primary" id="btnMd">Export Markdown PR summary</button><button class="btn" id="btnMdCopy">Copy Markdown</button></div>';
+    out.innerHTML = h;
+    $('#btnMd').onclick = () => { download('assetaudit_pr_summary.md', A.diffMarkdown(d), 'text/markdown'); toast('Markdown PR summary exported'); };
+    $('#btnMdCopy').onclick = async () => { const md = A.diffMarkdown(d); try { await navigator.clipboard.writeText(md); toast('Markdown copied'); } catch (e) { const ta = document.createElement('textarea'); ta.value = md; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Markdown copied'); } };
+  }
+  function loadDiffFile(file, which) {
+    readFile(file, (text, name) => {
+      try {
+        const res = A.parseAny(text); const r = res.reports[res.reports.length - 1];
+        if (res.kind === 'log') r.name = name + ' — ' + r.name;
+        if (which === 'base') { state.diffBase = r; $('#baseName').textContent = r.name + ' (' + A.fmtBytes(r.totalSizeBytes) + ')'; }
+        else { state.diffCur = r; $('#curName').textContent = r.name + ' (' + A.fmtBytes(r.totalSizeBytes) + ')'; }
+        renderDiff();
+      } catch (e) { $('#diffStatus').textContent = 'Could not parse ' + name + ': ' + e.message; }
+    });
+  }
+
+  // ---------------- PNG snapshot ----------------
+  // Last treemap bitmap rendered while visible (the treemap pane may be hidden when exporting from the Export tab).
+  let lastBitmap = null, lastW = 0, lastH = 0;
+  function rememberBitmap() {
+    const src = $('#treemap');
+    if (src.width > 0 && src.height > 0) {
+      const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+      c.getContext('2d').drawImage(src, 0, 0);
+      lastBitmap = c; lastW = src.parentElement.clientWidth; lastH = src.parentElement.clientHeight;
+    }
+  }
+  function exportPng() {
+    const scale = 2;
+    rememberBitmap();
+    if (!lastBitmap) { toast('Treemap not rendered yet'); return; }
+    const src = lastBitmap;
+    const W = lastW, H = lastH;
+    const head = 64, legend = 40;
+    const out = document.createElement('canvas'); out.width = W * scale; out.height = (H + head + legend) * scale;
+    const ctx = out.getContext('2d'); ctx.scale(scale, scale);
+    ctx.fillStyle = '#0b0f17'; ctx.fillRect(0, 0, W, H + head + legend);
+    ctx.fillStyle = '#e6ebf5'; ctx.font = '700 20px system-ui, sans-serif'; ctx.fillText('AssetAudit Pro — ' + state.report.name, 16, 30);
+    ctx.fillStyle = '#93a0b8'; ctx.font = '13px system-ui, sans-serif';
+    ctx.fillText('Total ' + A.fmtBytes(state.report.totalSizeBytes) + ' · ' + state.report.assets.length + ' assets' + (state.prefix ? ' · folder: ' + state.prefix + '/' : ''), 16, 50);
+    // redraw at export size from the on-screen canvas
+    ctx.drawImage(src, 0, 0, src.width, src.height, 0, head, W, H);
+    let lx = 16; ctx.font = '12px system-ui, sans-serif';
+    A.CATEGORIES.forEach(c => { ctx.fillStyle = A.COLORS[c]; ctx.fillRect(lx, head + H + 15, 12, 12); ctx.fillStyle = '#cfd6e6'; ctx.fillText(c, lx + 17, head + H + 25); lx += ctx.measureText(c).width + 40; });
+    // toDataURL works on file:// pages where canvas.toBlob downloads can be ignored.
+    const a = document.createElement('a'); a.href = out.toDataURL('image/png'); a.download = 'assetaudit_treemap.png';
+    document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+    toast('PNG snapshot exported');
+  }
+
+  // ---------------- tabs ----------------
+  function showTab(name) {
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    $$('.tabpane').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== name));
+    if (name === 'treemap') drawTreemap();
+    if (name === 'diff' && !LITE) renderDiff();
+    document.body.dataset.tab = name;
+  }
+
+  function bindDrop(el, cb) {
+    ['dragenter', 'dragover'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove('over'); }));
+    el.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) cb(f); });
+  }
+
+  function init() {
+    $$('.sample').forEach((b, i) => b.onclick = () => loadSample(i));
+    $$('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
+    const file = $('#fileInput');
+    $('#dropZone').onclick = () => file.click();
+    file.onchange = () => { if (file.files[0]) readFile(file.files[0], loadText); file.value = ''; };
+    bindDrop($('#dropZone'), f => readFile(f, loadText));
+    bindDrop(document.body, f => readFile(f, loadText));
+    document.body.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('paste', e => { const t = e.clipboardData && e.clipboardData.getData('text'); if (t && t.length > 20 && !$('#pasteBox:focus')) loadText(t, 'pasted text'); });
+    $('#reportPicker').onchange = e => { state.reportIdx = +e.target.value; state.report = ensureFindings(JSON.parse(JSON.stringify(state.reports[state.reportIdx]))); state.prefix = ''; renderAll(); };
+    $('#btnUp').onclick = goUp;
+    bindTreemap();
+
+    if (!LITE) {
+      $('#search').oninput = e => { state.search = e.target.value; renderTable(); };
+      $$('#assetTable th[data-sort]').forEach(th => th.onclick = () => { const k = th.dataset.sort; if (state.sortKey === k) state.sortDir *= -1; else { state.sortKey = k; state.sortDir = k === 'path' || k === 'category' ? 1 : -1; } renderTable(); });
+      $$('.sevfilter').forEach(b => b.onclick = () => { state.auditSev = b.dataset.sev; $$('.sevfilter').forEach(x => x.classList.toggle('primary', x === b)); renderAudit(); });
+      $('#btnCsv').onclick = () => { download('assetaudit_report.csv', '\uFEFF' + A.toCsv(state.report, tableAssets()), 'text/csv'); toast('CSV exported'); };
+      $('#btnJson').onclick = () => { download('assetaudit_report.json', A.toJson(state.report), 'application/json'); toast('JSON exported'); };
+      $('#btnPng').onclick = exportPng;
+      $('#btnMdExport').onclick = () => {
+        if (!state.diffRes) { state.diffBase = window.AA_DIFF_SAMPLE.baseline; state.diffCur = window.AA_DIFF_SAMPLE.current; renderDiff(); }
+        download('assetaudit_pr_summary.md', A.diffMarkdown(state.diffRes), 'text/markdown'); toast('Markdown PR summary exported');
+      };
+      $('#baseFile').onchange = e => { if (e.target.files[0]) loadDiffFile(e.target.files[0], 'base'); };
+      $('#curFile').onchange = e => { if (e.target.files[0]) loadDiffFile(e.target.files[0], 'cur'); };
+      bindDrop($('#baseBox'), f => loadDiffFile(f, 'base'));
+      bindDrop($('#curBox'), f => loadDiffFile(f, 'cur'));
+      $('#btnDiffSample').onclick = () => {
+        state.diffBase = window.AA_DIFF_SAMPLE.baseline; state.diffCur = window.AA_DIFF_SAMPLE.current;
+        $('#baseName').textContent = state.diffBase.name; $('#curName').textContent = state.diffCur.name;
+        renderDiff();
+      };
+      $('#btnDiffCompare').onclick = renderDiff;
+      $('#maxBuild').oninput = renderDiff; $('#maxGrowth').oninput = renderDiff;
+      $('#btnUseCurrent').onclick = () => { state.diffCur = state.report; $('#curName').textContent = state.report.name + ' (' + A.fmtBytes(state.report.totalSizeBytes) + ')'; renderDiff(); };
+    } else {
+      $('#btnSampleLog').onclick = () => download('Mobile2D_RPG_Editor.log', window.AA_TO_LOG(window.AA_SAMPLES[0]), 'text/plain');
+    }
+    loadSample(0);
+    showTab('treemap');
+    const ct = $('#catBarsTop'); if (ct) ct.innerHTML = $('#catBars').innerHTML;
+    window.AssetAuditApp = { state: state, loadSample: loadSample, loadText: loadText, showTab: showTab };
+    document.body.dataset.ready = '1';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>
